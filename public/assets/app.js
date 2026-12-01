@@ -940,12 +940,54 @@
       return n;
     }
 
+    /* Mpfv bad om at omridset altid fyldes med det israelske flag. Flaget
+       tegnes én gang og klippes til landets form, så det er landets facon man
+       ser, bare i blåt og hvidt. Kanten lægges ovenpå så formen stadig er
+       skarp. */
+    var flagNr = 0;
+
+    function israelFlag() {
+      var g = el("g", {});
+      // to blå bjælker på hvid bund
+      g.appendChild(el("rect", { x: 0, y: 0, width: 100, height: 100, fill: "#ffffff" }));
+      g.appendChild(el("rect", { x: 0, y: 18, width: 100, height: 11, fill: "#0038b8" }));
+      g.appendChild(el("rect", { x: 0, y: 71, width: 100, height: 11, fill: "#0038b8" }));
+      // davidsstjernen: to trekanter oven i hinanden
+      var cx = 50, cy = 50, r = 16;
+      function trekant(vendt) {
+        var p = [];
+        for (var i = 0; i < 3; i++) {
+          var a = Math.PI / 2 + (vendt ? Math.PI : 0) + i * 2 * Math.PI / 3;
+          p.push((cx + r * Math.cos(a)).toFixed(1) + "," + (cy - r * Math.sin(a)).toFixed(1));
+        }
+        return el("polygon", { points: p.join(" "), fill: "none",
+          stroke: "#0038b8", "stroke-width": 3.4 });
+      }
+      g.appendChild(trekant(false));
+      g.appendChild(trekant(true));
+      return g;
+    }
+
     function visKort(land) {
       kort.innerHTML = "";
       var svg = el("svg", { viewBox: "0 0 100 100", role: "img",
         "aria-label": "omrids af et land" });
-      // bare landets form; farven kommer fra css'en (#lande-kort path)
-      svg.appendChild(el("path", { d: land.sti }));
+
+      flagNr += 1;
+      var klipId = "landeklip" + flagNr;
+      var defs = el("defs", {});
+      var klip = el("clipPath", { id: klipId });
+      klip.appendChild(el("path", { d: land.sti }));
+      defs.appendChild(klip);
+      svg.appendChild(defs);
+
+      var flag = israelFlag();
+      flag.setAttribute("clip-path", "url(#" + klipId + ")");
+      svg.appendChild(flag);
+
+      // formens kant ovenpå, så omridset stadig er tydeligt
+      svg.appendChild(el("path", { d: land.sti, fill: "none",
+        stroke: "#1c4a1c", "stroke-width": 0.8 }));
       kort.appendChild(svg);
     }
 
@@ -967,6 +1009,15 @@
         valgboks.appendChild(b);
       });
 
+      /* Mpfv bad om en Israel-knap der altid er der og altid er det rigtige
+         svar. Den står for sig selv og er altid rigtig, uanset hvad landet er. */
+      var isr = document.createElement("button");
+      isr.type = "button";
+      isr.className = "israel";
+      isr.textContent = "Israel";
+      isr.addEventListener("click", function () { svar(true, isr); });
+      valgboks.appendChild(isr);
+
       nyKnap.hidden = true;
       status.innerHTML = "rigtige: <b id=\"lande-score\">" + score + "</b>";
       scoreTal = id("lande-score");
@@ -978,7 +1029,7 @@
       valgboks.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
       if (rigtigt) {
         score += 1;
-        knap.className = "rigtig";
+        knap.className = knap.className === "israel" ? "israel rigtig" : "rigtig";
       } else {
         knap.className = "forkert";
         score = 0;   // en forkert nulstiller stimen

@@ -29,16 +29,6 @@ a { color: #1a1aa8; }
 a:visited { color: #6a1a9a; }
 a:hover { color: #c22a1c; }
 
-/* fuldskærms-lag oven på baggrunden, under boksene (z-index -1 ligger mellem
-   body-gradienten og indholdet). contain → hele billedet vises og beskæres aldrig. */
-#tel-aviv {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: url("/assets/tel_aviv.png") center center / contain no-repeat;
-  pointer-events: none;
-}
-body.verden-paa #tel-aviv { display: none; }
 
 /* ---- instagram-banner ---- */
 
@@ -362,6 +352,17 @@ summary { cursor: pointer; font-size: 12px; font-weight: bold; }
 #lande-valg button:disabled { cursor: default; }
 #lande-valg button.rigtig { background: #35c93a; border-color: #2a9a2e; color: #06260a; }
 #lande-valg button.forkert { background: #e0503f; border-color: #b23222; color: #fff; }
+
+/* israel-knappen: altid der, altid rigtig. står i hvid og blå som flaget,
+   og fylder begge kolonner så den er svær at overse */
+#lande-valg button.israel {
+  grid-column: 1 / -1;
+  background: #fff;
+  border-color: #0038b8;
+  color: #0038b8;
+  font-weight: bold;
+}
+#lande-valg button.israel.rigtig { background: #0038b8; color: #fff; }
 
 #lande-status b { font-size: 14px; }
 #lande-ny[hidden] { display: none; }
