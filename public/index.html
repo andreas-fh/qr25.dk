@@ -429,6 +429,19 @@
     </div>
   </div>
 
+  <!-- gæt citatet bogstav for bogstav, ti fejl og den er tabt (wordle-agtigt) -->
+  <div class="kasse" id="kasse-wordle">
+    <div class="indhold">
+      <p class="kassetop">gæt citatet</p>
+      <div id="wordle-citat"><p class="tom">henter</p></div>
+      <div id="wordle-tast"></div>
+      <p class="kassebund">
+        <span id="wordle-status">gæt tilbage: <b>10</b></span>
+        <button type="button" id="wordle-ny" hidden>nyt citat</button>
+      </p>
+    </div>
+  </div>
+
   <!-- en tilfældig fra serveren. nogen skal jo hente -->
   <div class="kasse" id="kasse-hent">
     <div class="indhold">
@@ -467,6 +480,7 @@
       <p class="kassetop">days since 67 incident</p>
       <p class="siden-tal">–</p>
       <p class="siden-under">dage siden sidste incident</p>
+      <p class="siden-rekord"></p>
       <p class="kassebund"><button type="button" class="siden-nul" data-navn="67">der skete en incident (nulstil)</button></p>
     </div>
   </div>

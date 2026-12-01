@@ -762,9 +762,19 @@
         if (!kasse) return;
         var tal = kasse.querySelector(".siden-tal");
         var under = kasse.querySelector(".siden-under");
+        var rek = kasse.querySelector(".siden-rekord");
         if (tal) tal.textContent = t.dage;
         if (under) under.textContent = (t.dage === 1 ? "dag" : "dage") +
           " siden sidste incident";
+        if (rek) {
+          // rekorden er den længste stime nogensinde. er vi på den lige nu,
+          // siger vi det i stedet for at gentage tallet.
+          if (!t.rekord) rek.textContent = "";
+          else if (t.dage >= t.rekord) rek.textContent = "rekord lige nu — " +
+            t.rekord + (t.rekord === 1 ? " dag" : " dage");
+          else rek.textContent = "rekord: " + t.rekord +
+            (t.rekord === 1 ? " dag" : " dage") + " uden incident";
+        }
       });
     }
 
@@ -930,54 +940,12 @@
       return n;
     }
 
-    /* Mpfv bad om at omridset altid fyldes med det israelske flag. Flaget
-       tegnes én gang og klippes til landets form, så det er landets facon man
-       ser, bare i blåt og hvidt. Kanten lægges ovenpå så formen stadig er
-       skarp. */
-    var flagNr = 0;
-
-    function israelFlag(mål) {
-      var g = el("g", {});
-      // to blå bjælker på hvid bund
-      g.appendChild(el("rect", { x: 0, y: 0, width: 100, height: 100, fill: "#ffffff" }));
-      g.appendChild(el("rect", { x: 0, y: 18, width: 100, height: 11, fill: "#0038b8" }));
-      g.appendChild(el("rect", { x: 0, y: 71, width: 100, height: 11, fill: "#0038b8" }));
-      // davidsstjernen: to trekanter oven i hinanden
-      var cx = 50, cy = 50, r = 16;
-      function trekant(vendt) {
-        var p = [];
-        for (var i = 0; i < 3; i++) {
-          var a = Math.PI / 2 + (vendt ? Math.PI : 0) + i * 2 * Math.PI / 3;
-          p.push((cx + r * Math.cos(a)).toFixed(1) + "," + (cy - r * Math.sin(a)).toFixed(1));
-        }
-        return el("polygon", { points: p.join(" "), fill: "none",
-          stroke: "#0038b8", "stroke-width": 3.4 });
-      }
-      g.appendChild(trekant(false));
-      g.appendChild(trekant(true));
-      return g;
-    }
-
     function visKort(land) {
       kort.innerHTML = "";
       var svg = el("svg", { viewBox: "0 0 100 100", role: "img",
         "aria-label": "omrids af et land" });
-
-      flagNr += 1;
-      var klipId = "landeklip" + flagNr;
-      var defs = el("defs", {});
-      var klip = el("clipPath", { id: klipId });
-      klip.appendChild(el("path", { d: land.sti }));
-      defs.appendChild(klip);
-      svg.appendChild(defs);
-
-      var flag = israelFlag();
-      flag.setAttribute("clip-path", "url(#" + klipId + ")");
-      svg.appendChild(flag);
-
-      // formens kant ovenpå, så omridset stadig er tydeligt
-      svg.appendChild(el("path", { d: land.sti, fill: "none",
-        stroke: "#1c4a1c", "stroke-width": 0.8 }));
+      // bare landets form; farven kommer fra css'en (#lande-kort path)
+      svg.appendChild(el("path", { d: land.sti }));
       kort.appendChild(svg);
     }
 
@@ -999,15 +967,6 @@
         valgboks.appendChild(b);
       });
 
-      /* Mpfv bad om en Israel-knap der altid er der og altid er det rigtige
-         svar. Den står for sig selv og er altid rigtig, uanset hvad landet er. */
-      var isr = document.createElement("button");
-      isr.type = "button";
-      isr.className = "israel";
-      isr.textContent = "Israel";
-      isr.addEventListener("click", function () { svar(true, isr); });
-      valgboks.appendChild(isr);
-
       nyKnap.hidden = true;
       status.innerHTML = "rigtige: <b id=\"lande-score\">" + score + "</b>";
       scoreTal = id("lande-score");
@@ -1019,7 +978,7 @@
       valgboks.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
       if (rigtigt) {
         score += 1;
-        knap.className = knap.className === "israel" ? "israel rigtig" : "rigtig";
+        knap.className = "rigtig";
       } else {
         knap.className = "forkert";
         score = 0;   // en forkert nulstiller stimen
@@ -1183,6 +1142,120 @@
         visStatus(reveal);
       }
       nyKnap.hidden = false;
+    }
+
+    nyKnap.addEventListener("click", runde);
+    runde();
+  }
+
+  // ---------------- gæt citatet (wordle-agtigt) ----------------
+
+  /* tristemanden ville have et wordle-agtigt spil hvor det man gætter er et
+     citat. Citatet står med blanke felter; man gætter ét bogstav ad gangen, og
+     ti fejl så er den tabt. Hvem der sagde det afsløres til sidst. */
+  function gaetCitat(citater) {
+    var visBoks = id("wordle-citat");
+    var tast = id("wordle-tast");
+    var status = id("wordle-status");
+    var nyKnap = id("wordle-ny");
+    if (!visBoks || !tast || !status || !nyKnap) return;
+
+    var ALFABET = "abcdefghijklmnopqrstuvwxyzæøå".split("");
+    function erBogstav(ch) { return ALFABET.indexOf(ch.toLowerCase()) !== -1; }
+
+    // kun citater hvor første linje har en passende længde til at gætte på
+    var bunke = citater.filter(function (c) {
+      if (!c.lines || !c.lines.length) return false;
+      var t = udskriv(c.lines[0].text);
+      var antal = t.split("").filter(erBogstav).length;
+      return t.length >= 6 && t.length <= 72 && antal >= 4;
+    });
+
+    if (!bunke.length) {
+      visBoks.innerHTML = "";
+      visBoks.appendChild(lav("p", "tom", "ingen citater at gætte på"));
+      tast.innerHTML = "";
+      nyKnap.hidden = true;
+      return;
+    }
+
+    var MAX = 10;
+    var tekst = "", facit = null, gaettet = {}, tilbage = MAX, slut = false, vundet = false;
+
+    function tegnTekst() {
+      visBoks.innerHTML = "";
+      var linje = lav("p", "wordle-linje");
+      tekst.split("").forEach(function (ch) {
+        var sp = document.createElement("span");
+        if (!erBogstav(ch)) {
+          sp.className = "wl-fast";                 // mellemrum/tegn: altid synligt
+          sp.textContent = ch;
+        } else if (gaettet[ch.toLowerCase()]) {
+          sp.className = "wl-fundet";
+          sp.textContent = ch;
+        } else if (slut) {
+          sp.className = "wl-mangler";              // tabt: vis det man ikke fandt
+          sp.textContent = ch;
+        } else {
+          sp.className = "wl-skjult";
+          sp.textContent = "_";
+        }
+        linje.appendChild(sp);
+      });
+      visBoks.appendChild(linje);
+      if (slut) visBoks.appendChild(lav("p", "wordle-hvem", "— " + (hvem(facit) || "nogen")));
+    }
+
+    function visStatus() {
+      status.innerHTML = "";
+      if (slut && vundet) {
+        status.appendChild(document.createTextNode("rigtigt! "));
+      } else if (slut) {
+        status.appendChild(document.createTextNode("tabt — "));
+      }
+      status.appendChild(document.createTextNode("gæt tilbage: "));
+      status.appendChild(lav("b", null, String(tilbage)));
+    }
+
+    function gaet(ch, knap) {
+      if (slut || knap.disabled) return;
+      knap.disabled = true;
+      if (tekst.toLowerCase().indexOf(ch) !== -1) {
+        gaettet[ch] = true;
+        knap.className = "rigtig";
+      } else {
+        tilbage -= 1;
+        knap.className = "forkert";
+      }
+      var mangler = tekst.split("").some(function (c) {
+        return erBogstav(c) && !gaettet[c.toLowerCase()];
+      });
+      if (!mangler) { slut = true; vundet = true; }
+      else if (tilbage <= 0) { slut = true; vundet = false; }
+      tegnTekst();
+      visStatus();
+      if (slut) {
+        nyKnap.hidden = false;
+        tast.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+      }
+    }
+
+    function runde() {
+      facit = bunke[Math.floor(Math.random() * bunke.length)];
+      tekst = udskriv(facit.lines[0].text);
+      gaettet = {}; tilbage = MAX; slut = false; vundet = false;
+
+      tegnTekst();
+      tast.innerHTML = "";
+      ALFABET.forEach(function (ch) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = ch;
+        b.addEventListener("click", function () { gaet(ch, b); });
+        tast.appendChild(b);
+      });
+      nyKnap.hidden = true;
+      visStatus();
     }
 
     nyKnap.addEventListener("click", runde);
@@ -2549,6 +2622,7 @@
       }
 
       gaetHvem(citater);
+      gaetCitat(citater);
 
 
       // citatet er kommet ind og kassen er blevet højere, så mål op igen

@@ -363,17 +363,6 @@ summary { cursor: pointer; font-size: 12px; font-weight: bold; }
 #lande-valg button.rigtig { background: #35c93a; border-color: #2a9a2e; color: #06260a; }
 #lande-valg button.forkert { background: #e0503f; border-color: #b23222; color: #fff; }
 
-/* israel-knappen: altid der, altid rigtig. står i hvid og blå som flaget,
-   og fylder begge kolonner så den er svær at overse */
-#lande-valg button.israel {
-  grid-column: 1 / -1;
-  background: #fff;
-  border-color: #0038b8;
-  color: #0038b8;
-  font-weight: bold;
-}
-#lande-valg button.israel.rigtig { background: #0038b8; color: #fff; }
-
 #lande-status b { font-size: 14px; }
 #lande-ny[hidden] { display: none; }
 
@@ -403,6 +392,43 @@ summary { cursor: pointer; font-size: 12px; font-weight: bold; }
 
 #gaet-status b { font-size: 14px; }
 #gaet-ny[hidden] { display: none; }
+
+/* ---- gæt citatet (wordle-agtigt) ---- */
+#wordle-citat {
+  min-height: 42px;
+  border: 3px inset #cfcab6;
+  background: #fbf9f0;
+  padding: 8px 9px;
+  margin: 0 0 8px;
+}
+.wordle-linje {
+  margin: 0;
+  font: 15px/1.6 "Courier New", monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+  letter-spacing: 1px;
+}
+.wordle-linje .wl-skjult { color: #b23222; }
+.wordle-linje .wl-fundet { color: #06260a; font-weight: bold; }
+.wordle-linje .wl-mangler { color: #b23222; font-weight: bold; }
+.wordle-hvem { margin: 6px 0 0; font-size: 12px; font-style: italic; color: #55503f; }
+
+#wordle-tast { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+#wordle-tast button {
+  font: 13px Verdana, Geneva, sans-serif;
+  border: 3px outset #ddd8c6;
+  background: #efece0;
+  color: #111;
+  cursor: pointer;
+  padding: 7px 0;
+  text-transform: uppercase;
+}
+#wordle-tast button:disabled { cursor: default; }
+#wordle-tast button.rigtig { background: #35c93a; border-color: #2a9a2e; color: #06260a; }
+#wordle-tast button.forkert { background: #e0503f; border-color: #b23222; color: #fff; opacity: 0.7; }
+
+#wordle-status b { font-size: 14px; }
+#wordle-ny[hidden] { display: none; }
 
 /* ---- kryds og bolle ---- */
 
@@ -956,6 +982,8 @@ body.disco { animation: disco 2.4s linear infinite; }
   color: #c22a1c;
 }
 .siden-under { margin: 0; font-size: 13px; color: #55503f; }
+.siden-rekord { margin: 4px 0 0; font-size: 12px; font-weight: bold; color: #8a6d2f; }
+.siden-rekord:empty { display: none; }
 .siden-nul {
   font: 12px Verdana, Geneva, sans-serif;
   padding: 4px 10px;
